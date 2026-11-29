@@ -178,16 +178,20 @@ fn progress<T: Send>(quiet: bool, label: &str, f: impl FnOnce(&Progress) -> T + 
                     let pct = if p.total() > 0 { format!("{:5.1}%", p.fraction() * 100.0) } else { "  ...".into() };
                     let speed = p.done() as f64 / t0.elapsed().as_secs_f64().max(0.01);
                     let mut line = format!("{} {} {} / {}  {}/s  {}", label, pct, human(p.done()), human(p.total()), human(speed as u64), st);
-                    line.truncate(110);
+                    // cut on a character boundary: names may hold multi-byte letters
+                    if let Some((i, _)) = line.char_indices().nth(110) {
+                        line.truncate(i);
+                    }
                     eprint!("\r{:<110}", line);
                     std::thread::sleep(std::time::Duration::from_millis(200));
                 }
                 eprint!("\r{:<110}\r", "");
             });
         }
-        let r = f(&prog);
+        // stop the progress thread even if `f` panics, or the scope never ends
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&prog)));
         done.store(true, Ordering::Relaxed);
-        r
+        r.unwrap_or_else(|e| std::panic::resume_unwind(e))
     })
 }
 

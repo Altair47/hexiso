@@ -155,6 +155,13 @@ impl<'a> Udf<'a> {
         self.parts.iter().find(|p| p.0 == num).map(|p| p.1).ok_or_else(|| bad("UDF partition missing"))
     }
 
+    /// Start sector of the physical partition behind partition reference `pref` (from the image, so checked).
+    fn map_start(&self, pref: u16) -> io::Result<u64> {
+        match self.maps.get(pref as usize).ok_or_else(|| bad("UDF partition reference invalid"))? {
+            PMap::Physical { part } | PMap::Metadata { part, .. } => self.part_start(*part),
+        }
+    }
+
     fn read_block_abs(&self, sector: u64) -> io::Result<Vec<u8>> {
         let mut b = vec![0u8; self.bs as usize];
         self.src.read_sectors(sector, &mut b)?;
@@ -239,9 +246,7 @@ impl<'a> Udf<'a> {
                 };
                 if et == 3 {
                     let b = if meta_file {
-                        let s = self.part_start(match &self.maps[part as usize] {
-                            PMap::Physical { part } | PMap::Metadata { part, .. } => *part,
-                        })?;
+                        let s = self.map_start(part)?;
                         self.read_block_abs(s + lbn as u64)?
                     } else {
                         self.read_block(part, lbn)?
@@ -252,9 +257,7 @@ impl<'a> Udf<'a> {
                 }
                 let off = if et == 0 {
                     if meta_file {
-                        let s = self.part_start(match &self.maps[part as usize] {
-                            PMap::Physical { part } | PMap::Metadata { part, .. } => *part,
-                        })?;
+                        let s = self.map_start(part)?;
                         (s + lbn as u64) * self.bs
                     } else {
                         self.lbn_offset(part, lbn)?
