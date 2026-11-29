@@ -1,6 +1,6 @@
 [package]
 name = "hexiso"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 description = "Fast portable disc image toolkit: open, edit, extract, build, convert, compress, mount and burn ISO images"
 readme = "README.md"
