@@ -8,7 +8,8 @@ description: How to version, package and publish HEXISO (package.ps1, portable z
 ## Checklist
 
 1. Bump `version` in `Cargo.toml` (SemVer). The About box, `hexiso version` and the exe's version
-   resource read it automatically.
+   resource read it automatically. Add a `## <version> - <date>` section to `CHANGELOG.md` in plain
+   language (it becomes the release notes; CI refuses to publish without it).
 2. `cargo clippy` clean; `cargo run --release -- selftest` passes;
    `powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Mount` passes.
 3. If the UI changed, refresh `docs/screenshots/` (`hexiso --screenshot docs\screenshots\files.png
@@ -22,9 +23,12 @@ description: How to version, package and publish HEXISO (package.ps1, portable z
    ```
    Produces `dist\hexiso\` (exe + README.txt + LICENSE), `dist\hexiso-<version>-win64.zip` and
    `dist\hexiso.json` (Scoop manifest with the zip's SHA-256, license `AGPL-3.0-only`).
-5. Tag `v<version>` and push the tag: `.github/workflows/ci.yml` builds, tests, packages and creates a
-   **draft** release with the zip and `hexiso.json` attached. Review the draft, paste the SHA-256 in
-   the notes, publish. (Manual alternative: run step 4 locally and upload the zip yourself.)
+5. Tag `v<version>` and push the tag: `.github/workflows/ci.yml` builds, tests (including
+   `smoke-test.ps1 -Mount`), packages, writes the notes with `scripts\release-notes.ps1` (CHANGELOG
+   section + SHA-256) and **publishes** the release with the zip, `.sha256` and `hexiso.json`. There is
+   no draft to review: pushing the tag publishes. Check the notes first with
+   `scripts\release-notes.ps1 -Tag v<version>` after step 4. (Manual alternative: run step 4 locally
+   and upload the zip yourself.)
 6. Scoop: the manifest has `checkver: github` + `autoupdate` (URL pattern + `$url.sha256` hash), so a
    bucket only needs it **once**: `bucket/hexiso.json` in github.com/Altair47/scoop (Excavator action
    keeps it updated) and/or a pull request to ScoopInstaller/Extras. Every release must keep the asset

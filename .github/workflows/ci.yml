@@ -1,8 +1,9 @@
 # HEXISO - Copyright (C) Nick Petropoulos (https://github.com/Altair47)
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Builds, lints and runs the engine self-test on every push and pull request.
-# On a tag like v0.1.0 it also builds the portable zip and attaches it to a draft GitHub release.
+# Builds, lints, runs the engine self-test and the smoke test on every push and pull request.
+# On a tag like v0.1.0 it also builds the portable zip and publishes a GitHub release with it, using
+# that version's CHANGELOG.md section as the notes. Nothing is published if any step fails.
 name: CI
 
 on:
@@ -37,17 +38,27 @@ jobs:
           target\release\hexiso.exe create "$env:RUNNER_TEMP\ci.iso" README.md src --label CI -q
           target\release\hexiso.exe info "$env:RUNNER_TEMP\ci.iso" --json
           target\release\hexiso.exe test "$env:RUNNER_TEMP\ci.iso" -q
+      # window, renderers, idle CPU and mount checks; runs on every push so a runner problem shows up before a tag
+      - name: Smoke test
+        run: powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -SkipBuild -Mount
       - name: Package (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         run: >
           powershell -ExecutionPolicy Bypass -File package.ps1
           -Url "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/hexiso-$("${{ github.ref_name }}".TrimStart('v'))-win64.zip"
           -Homepage "https://github.com/${{ github.repository }}"
-      - name: Draft release (tags only)
+      - name: Release notes (tags only)
+        id: notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: powershell -ExecutionPolicy Bypass -File scripts\release-notes.ps1 -Tag "${{ github.ref_name }}"
+      - name: Publish release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          name: HEXISO ${{ steps.notes.outputs.version }}
+          body_path: dist/notes.md
+          draft: false
+          make_latest: true
           files: |
             dist/*.zip
             dist/*.zip.sha256

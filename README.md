@@ -375,18 +375,20 @@ By default the manifest's download address is this version's GitHub release asse
 homepage is `https://github.com/Altair47/hexiso`; override with `-Url` / `-Homepage` for a fork.
 `dist/` is ignored by Git.
 
-**Publishing a version (automated):** bump `version` in `Cargo.toml`, commit, then
+**Publishing a version (automated):** bump `version` in `Cargo.toml`, add a `## <version>` section to
+[CHANGELOG.md](CHANGELOG.md), commit, then
 
 ```powershell
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.2.1
+git push origin v0.2.1
 ```
 
-`.github/workflows/ci.yml` (which also runs clippy, the unit tests, a release build, the engine self-test and a
-command-line check on every push and pull request) then packages the release and attaches the zip and
-`hexiso.json` to a **draft** release on
-[github.com/Altair47/hexiso/releases](https://github.com/Altair47/hexiso/releases). Review it and click
-*Publish*.
+`.github/workflows/ci.yml` (which also runs clippy, the unit tests, a release build, the engine self-test, a
+command-line check and the smoke test on every push and pull request) then packages the release and
+**publishes** it on [github.com/Altair47/hexiso/releases](https://github.com/Altair47/hexiso/releases) with
+the zip, its `.sha256` and `hexiso.json` attached. The notes are that version's CHANGELOG section plus the
+zip's SHA-256. Nothing is published if a check fails, the tag doesn't match `Cargo.toml`, or the
+CHANGELOG section is missing. Pushing the tag is the review: Scoop picks up every published release.
 
 ### Scoop buckets
 
